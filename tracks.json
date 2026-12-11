@@ -1,0 +1,16 @@
+[
+    {
+        "id": 1,
+        "title": "Демо Трек",
+        "artist": "Первый Артист",
+        "file_url": "/static/uploads/demo.mp3",
+        "cover_url": ""
+    },
+    {
+        "id": 2,
+        "title": "KOKA",
+        "artist": "Uicov ",
+        "file_url": "/static/uploads/2_Pawel_Blaszczak_-_Last_Turn_48147721.mp3",
+        "cover_url": ""
+    }
+]
