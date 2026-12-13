@@ -23,6 +23,7 @@ const pageTitle = document.getElementById('page-title');
 
 const defaultCover = "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='200' height='200'><rect width='200' height='200' fill='%231DB954'/><text x='50%' y='54%' font-size='70' text-anchor='middle' fill='white' font-family='sans-serif'>♪</text></svg>";
 
+
 async function initApp() {
     if (currentUser) {
         const res = await fetch(`/api/user/${encodeURIComponent(currentUser)}`);
