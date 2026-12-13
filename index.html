@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coolked</title>
+    <link rel="stylesheet" href="/static/style.css?v=10">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Левое меню -->
+        <aside class="sidebar">
+            <h2>Coolked <span class="version-badge">v 1.0</span></h2>
+            <nav>
+                <a href="#" id="nav-home" class="active-nav">🏠 Главная</a>
+                <a href="#" id="nav-favorites">❤️ Любимые треки</a>
+                <a href="#" id="nav-upload">⬆️ Загрузить трек</a>
+            </nav>
+
+            <div class="playlists-section">
+                <div class="playlists-header">
+                    <span>МОИ ПЛЕЙЛИСТЫ</span>
+                    <button id="create-playlist-btn" title="Создать плейлист">➕</button>
+                </div>
+                <div id="playlists-list" class="playlists-list"></div>
+            </div>
+
+            <div class="shortcut-hint">
+                💡 Нажми <b>1 + 1</b> на клавиатуре для быстрого поиска
+            </div>
+        </aside>
+
+        <!-- Основной контент -->
+        <main class="main-content">
+            <header class="top-bar">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="search-input" placeholder="Поиск трека, артиста или #ID...">
+                    <button id="clear-search" class="hidden">✕</button>
+                </div>
+                <div id="auth-area"></div>
+            </header>
+
+            <!-- Баннер артиста -->
+            <div id="artist-banner" class="artist-banner hidden">
+                <div class="artist-avatar" id="artist-avatar">🎤</div>
+                <div>
+                    <span class="verified-badge">✔ Исполнитель Coolked</span>
+                    <h1 id="artist-banner-name">Имя Артиста</h1>
+                    <p id="artist-banner-stats">Треков: 0 • Прослушиваний: 0</p>
+                </div>
+                <button id="back-to-home-btn" class="btn-cancel" style="margin-left: auto;">← Назад ко всем</button>
+            </div>
+
+            <h1 id="page-title">Популярные треки</h1>
+            <div id="tracks-grid" class="tracks-grid"></div>
+        </main>
+    </div>
+
+    <!-- Окно выбора плейлиста -->
+    <div id="playlist-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>Добавить в плейлист</h2>
+            <div id="modal-playlists-choices" class="playlists-choices"></div>
+            <button type="button" id="close-playlist-modal" class="btn-cancel">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Окно входа и регистрации -->
+    <div id="auth-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="auth-title">Вход в аккаунт</h2>
+            <form id="auth-form">
+                <input type="text" name="username" placeholder="Никнейм или имя артиста" required>
+                <input type="password" name="password" placeholder="Пароль" required>
+                <p id="auth-error" class="error-text hidden"></p>
+                <div class="modal-buttons">
+                    <button type="submit" id="auth-submit-btn" class="btn-green">Войти</button>
+                    <button type="button" id="close-auth-modal" class="btn-cancel">Отмена</button>
+                </div>
+            </form>
+            <p class="switch-auth">
+                <span id="auth-switch-text">Нет аккаунта?</span>
+                <a href="#" id="toggle-auth-mode">Зарегистрироваться</a>
+            </p>
+        </div>
+    </div>
+
+    <!-- Окно загрузки трека -->
+    <div id="upload-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2>Загрузить новый трек</h2>
+            <form id="upload-form">
+                <input type="text" name="title" placeholder="Название трека" required>
+                <input type="text" id="artist-input" name="artist" placeholder="Имя исполнителя" required>
+                
+                <label>Аудиофайл (MP3/WAV):</label>
+                <input type="file" name="audio" accept="audio/*" required>
+                
+                <label>Обложка (необязательно):</label>
+                <input type="file" name="cover" accept="image/*">
+
+                <div class="modal-buttons">
+                    <button type="submit" class="btn-green">Опубликовать</button>
+                    <button type="button" id="close-modal" class="btn-cancel">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Фирменный плеер -->
+    <footer class="player-bar">
+        <div class="player-left">
+            <img id="player-cover" src="" alt="" class="hidden">
+            <div class="player-info">
+                <div id="player-title">Выберите трек</div>
+                <div id="player-artist" class="clickable-artist"></div>
+            </div>
+            <button id="player-like-btn" class="like-btn hidden" title="Добавить в любимые">🤍</button>
+        </div>
+
+        <div class="player-center">
+            <div class="player-controls">
+                <button id="btn-prev" class="control-btn">⏮</button>
+                <button id="btn-play" class="play-btn">▶</button>
+                <button id="btn-next" class="control-btn">⏭</button>
+            </div>
+            <div class="progress-container">
+                <span id="current-time">0:00</span>
+                <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1">
+                <span id="duration">0:00</span>
+            </div>
+        </div>
+
+        <div class="player-right">
+            <span>🔊</span>
+            <input type="range" id="volume-bar" min="0" max="1" step="0.01" value="1">
+        </div>
+
+        <audio id="audio-player"></audio>
+    </footer>
+
+    <script src="/static/app.js?v=9"></script>
+</body>
+</html>
