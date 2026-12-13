@@ -38,9 +38,20 @@ async def get_tracks():
         "title": "Демо Трек",
         "artist": "Первый Артист",
         "file_url": "/static/uploads/demo.mp3",
-        "cover_url": ""
+        "cover_url": "",
+        "plays": 0
     }]
     return JSONResponse(content=load_json(DB_FILE, default_tracks))
+
+@app.post("/api/play/{track_id}")
+async def increment_play(track_id: int):
+    tracks = load_json(DB_FILE, [])
+    for t in tracks:
+        if t["id"] == track_id:
+            t["plays"] = t.get("plays", 0) + 1
+            save_json(DB_FILE, tracks)
+            return JSONResponse(content={"plays": t["plays"]})
+    return JSONResponse(content={"plays": 0})
 
 @app.post("/api/register")
 async def register(username: str = Form(...), password: str = Form(...)):
@@ -150,7 +161,8 @@ async def upload_track(
         "title": title,
         "artist": artist,
         "file_url": f"/static/uploads/{audio_filename}",
-        "cover_url": cover_url
+        "cover_url": cover_url,
+        "plays": 0
     }
 
     tracks.append(new_track)

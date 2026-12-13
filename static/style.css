@@ -628,3 +628,25 @@ input[type="range"] {
 .choice-btn:hover {
     border-color: #1DB954;
 }
+/* Счётчик прослушиваний */
+.play-count {
+    font-size: 12px;
+    color: #1DB954;
+    font-weight: 600;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+/* Бейдж версии рядом с названием */
+.version-badge {
+    font-size: 11px;
+    font-weight: 700;
+    color: #000000;
+    background-color: #1DB954;
+    padding: 2px 7px;
+    border-radius: 10px;
+    vertical-align: middle;
+    margin-left: 6px;
+    letter-spacing: 0.5px;
+}

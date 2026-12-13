@@ -1,9 +1,9 @@
-let allTracks = [];
-let displayedTracks = [];
+let allTracks = new Array();
+let displayedTracks = new Array();
 let currentTrack = null;
-let userLikes = [];
+let userLikes = new Array();
 let userPlaylists = {};
-let currentView = 'home'; // 'home', 'favorites', 'artist', 'playlist'
+let currentView = 'home';
 let selectedArtist = '';
 let selectedPlaylist = '';
 let trackToAddToPlaylist = null;
@@ -28,7 +28,7 @@ async function initApp() {
         const res = await fetch(`/api/user/${encodeURIComponent(currentUser)}`);
         if (res.ok) {
             const data = await res.json();
-            userLikes = data.likes || [];
+            userLikes = data.likes || new Array();
             userPlaylists = data.playlists || {};
         }
     }
@@ -68,15 +68,16 @@ function renderTracks() {
         filtered = filtered.filter(t => userLikes.includes(t.id));
     } else if (currentView === 'playlist') {
         pageTitle.textContent = `💿 Плейлист: ${selectedPlaylist}`;
-        const ids = userPlaylists[selectedPlaylist] || [];
+        const ids = userPlaylists[selectedPlaylist] || new Array();
         filtered = filtered.filter(t => ids.includes(t.id));
     } else if (currentView === 'artist') {
         pageTitle.classList.add('hidden');
         artistBanner.classList.remove('hidden');
         filtered = filtered.filter(t => t.artist.toLowerCase() === selectedArtist.toLowerCase());
+        const totalPlays = filtered.reduce((sum, t) => sum + (t.plays || 0), 0);
         document.getElementById('artist-banner-name').textContent = selectedArtist;
         document.getElementById('artist-avatar').textContent = selectedArtist[0].toUpperCase();
-        document.getElementById('artist-banner-stats').textContent = `Треков на Coolked: ${filtered.length}`;
+        document.getElementById('artist-banner-stats').textContent = `Треков: ${filtered.length} • Прослушиваний: ${totalPlays}`;
     } else {
         pageTitle.textContent = 'Популярные треки';
     }
@@ -112,7 +113,10 @@ function renderTracks() {
             <img src="${cover}" alt="${track.title}">
             <h3>${track.title}</h3>
             <div class="card-footer">
-                <p class="clickable-artist">${track.artist}</p>
+                <div>
+                    <p class="clickable-artist">${track.artist}</p>
+                    <div class="play-count">▶ ${track.plays || 0}</div>
+                </div>
                 <div class="card-actions">
                     <button class="add-pl-btn" title="В плейлист">+</button>
                     <button class="like-btn" title="Нравится">${isLiked ? '❤️' : '🤍'}</button>
@@ -139,7 +143,7 @@ function renderTracks() {
         grid.appendChild(card);
     });
 }
-// === ПЛЕЙЛИСТЫ ===
+
 function renderPlaylistsSidebar() {
     const list = document.getElementById('playlists-list');
     list.innerHTML = '';
@@ -216,7 +220,6 @@ document.getElementById('close-playlist-modal').addEventListener('click', () => 
     playlistModal.classList.add('hidden');
 });
 
-// === ЛАЙКИ И НАВИГАЦИЯ ===
 async function toggleLike(trackId) {
     if (!currentUser) {
         authModal.classList.remove('hidden');
@@ -266,7 +269,6 @@ document.getElementById('nav-favorites').addEventListener('click', (e) => {
     renderTracks();
 });
 
-// === ПОИСК И 1+1 ===
 searchInput.addEventListener('input', () => {
     clearSearchBtn.classList.toggle('hidden', searchInput.value === '');
     renderTracks();
@@ -279,42 +281,43 @@ clearSearchBtn.addEventListener('click', () => {
 });
 
 searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && displayedTracks.length > 0) {
-        playTrack(displayedTracks[0]);
-    }
+if (e.key === 'Enter' && displayedTracks.length > 0) {
+playTrack(displayedTracks[0]);
+}
 });
-
 let lastOnePressTime = 0;
 document.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
-    if (e.key === '1') {
-        const now = Date.now();
-        if (now - lastOnePressTime < 450) {
-            e.preventDefault();
-            searchInput.focus();
-            searchInput.select();
-        }
-        lastOnePressTime = now;
-    }
+if (e.target.tagName === 'INPUT') return;
+if (e.key === '1') {
+const now = Date.now();
+if (now - lastOnePressTime < 450) {
+e.preventDefault();
+searchInput.focus();
+searchInput.select();
+}
+lastOnePressTime = now;
+}
 });
-
-// === ПЛЕЕР ===
 function playTrack(track) {
-    currentTrack = track;
-    const cover = (!track.cover_url || track.cover_url.includes('placeholder.com')) ? defaultCover : track.cover_url;
-    const playerCover = document.getElementById('player-cover');
-
-    playerCover.src = cover;
-    playerCover.classList.remove('hidden');
-    document.getElementById('player-title').textContent = track.title;
-    const pArtist = document.getElementById('player-artist');
-    pArtist.textContent = track.artist;
-    pArtist.onclick = () => openArtistPage(track.artist);
-
-    updatePlayerLikeUI();
-    audioPlayer.src = track.file_url;
-    audioPlayer.play();
-    btnPlay.textContent = '⏸';
+currentTrack = track;
+const cover = (!track.cover_url || track.cover_url.includes('placeholder.com')) ? defaultCover : track.cover_url;
+const playerCover = document.getElementById('player-cover');
+playerCover.src = cover;
+playerCover.classList.remove('hidden');
+document.getElementById('player-title').textContent = track.title;
+const pArtist = document.getElementById('player-artist');
+pArtist.textContent = track.artist;
+pArtist.onclick = () => openArtistPage(track.artist);
+updatePlayerLikeUI();
+audioPlayer.src = track.file_url;
+audioPlayer.play();
+btnPlay.textContent = '⏸';
+    fetch(`/api/play/${track.id}`, { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            track.plays = data.plays;
+            renderTracks();
+        });
 }
 
 btnPlay.addEventListener('click', () => {
@@ -325,6 +328,20 @@ btnPlay.addEventListener('click', () => {
     if (audioPlayer.paused) {
         audioPlayer.play();
         btnPlay.textContent = '⏸';
+    } else {
+        audioPlayer.pause();
+        btnPlay.textContent = '▶';
+    }
+});
+
+btnPlay.addEventListener('click', () => {
+if (!audioPlayer.src && displayedTracks.length > 0) {
+playTrack(displayedTracks[0]);
+return;
+}
+if (audioPlayer.paused) {
+audioPlayer.play();
+btnPlay.textContent = '⏸';
     } else {
         audioPlayer.pause();
         btnPlay.textContent = '▶';
@@ -353,88 +370,74 @@ function formatTime(sec) {
 }
 
 audioPlayer.addEventListener('timeupdate', () => {
-    if (audioPlayer.duration) {
-        progressBar.value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
-        currentTimeEl.textContent = formatTime(audioPlayer.currentTime);
-        durationEl.textContent = formatTime(audioPlayer.duration);
-    }
+if (audioPlayer.duration) {
+progressBar.value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+currentTimeEl.textContent = formatTime(audioPlayer.currentTime);
+durationEl.textContent = formatTime(audioPlayer.duration);
+}
 });
-
 progressBar.addEventListener('input', () => {
-    if (audioPlayer.duration) {
-        audioPlayer.currentTime = (progressBar.value / 100) * audioPlayer.duration;
-    }
+if (audioPlayer.duration) {
+audioPlayer.currentTime = (progressBar.value / 100) * audioPlayer.duration;
+}
 });
-
 document.getElementById('volume-bar').addEventListener('input', (e) => {
-    audioPlayer.volume = e.target.value;
+audioPlayer.volume = e.target.value;
 });
-
-// === ЗАГРУЗКА И АВТОРИЗАЦИЯ ===
 const modal = document.getElementById('upload-modal');
 document.getElementById('nav-upload').addEventListener('click', (e) => {
-    e.preventDefault();
-    if (!currentUser) {
-        authModal.classList.remove('hidden');
-        return;
-    }
-    document.getElementById('artist-input').value = currentUser;
-    modal.classList.remove('hidden');
+e.preventDefault();
+if (!currentUser) {
+authModal.classList.remove('hidden');
+return;
+}
+document.getElementById('artist-input').value = currentUser;
+modal.classList.remove('hidden');
 });
-
 document.getElementById('close-modal').addEventListener('click', () => modal.classList.add('hidden'));
-
 document.getElementById('upload-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-    const response = await fetch('/api/upload', { method: 'POST', body: formData });
-    if (response.ok) {
-        e.target.reset();
-        modal.classList.add('hidden');
-        await loadTracks();
-    } else {
-        alert('Ошибка при загрузке трека');
-    }
+e.preventDefault();
+const formData = new FormData(e.target);
+const response = await fetch('/api/upload', { method: 'POST', body: formData });
+if (response.ok) {
+e.target.reset();
+modal.classList.add('hidden');
+await loadTracks();
+} else {
+alert('Ошибка при загрузке трека');
+}
 });
-
 const authModal = document.getElementById('auth-modal');
 const authArea = document.getElementById('auth-area');
 const authError = document.getElementById('auth-error');
-
 function updateAuthUI() {
-    if (currentUser) {
-        authArea.innerHTML = `
-            <div class="user-badge">
-                <span>👤 ${currentUser}</span>
-                <button id="logout-btn" class="btn-cancel" style="padding: 4px 10px; font-size: 12px;">Выйти</button>
-            </div>
-        `;
-        document.getElementById('logout-btn').addEventListener('click', () => {
-            localStorage.removeItem('coolked_user');
-            currentUser = null;
-            userLikes = new Array();
-            userPlaylists = {};
-            currentView = 'home';
-            updateAuthUI();
-            renderPlaylistsSidebar();
-            renderTracks();
-        });
-    } else {
-        authArea.innerHTML = `<button id="open-auth-btn" class="btn-green" style="padding: 10px 20px;">Войти / Регистрация</button>`;
-        document.getElementById('open-auth-btn').addEventListener('click', () => {
-            authError.classList.add('hidden');
-            authModal.classList.remove('hidden');
-        });
-    }
+if (currentUser) {
+authArea.innerHTML = <div class="user-badge"> <span>👤 ${currentUser}</span> <button id="logout-btn" class="btn-cancel" style="padding: 4px 10px; font-size: 12px;">Выйти</button> </div>;
+document.getElementById('logout-btn').addEventListener('click', () => {
+localStorage.removeItem('coolked_user');
+currentUser = null;
+userLikes = new Array();
+userPlaylists = {};
+currentView = 'home';
+updateAuthUI();
+renderPlaylistsSidebar();
+renderTracks();
+});
+} else {
+authArea.innerHTML = <button id="open-auth-btn" class="btn-green" style="padding: 10px 20px;">Войти / Регистрация</button>;
+document.getElementById('open-auth-btn').addEventListener('click', () => {
+authError.classList.add('hidden');
+authModal.classList.remove('hidden');
+});
 }
-
+}
 document.getElementById('toggle-auth-mode').addEventListener('click', (e) => {
-    e.preventDefault();
-    isRegisterMode = !isRegisterMode;
-    authError.classList.add('hidden');
-    document.getElementById('auth-title').textContent = isRegisterMode ? 'Регистрация' : 'Вход в аккаунт';
-    document.getElementById('auth-submit-btn').textContent = isRegisterMode ? 'Создать аккаунт' : 'Войти';
-    document.getElementById('auth-switch-text').textContent = isRegisterMode ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
+e.preventDefault();
+isRegisterMode = !isRegisterMode;
+authError.classList.add('hidden');
+document.getElementById('auth-title').textContent = isRegisterMode ? 'Регистрация' : 'Вход в аккаунт';
+document.getElementById('auth-submit-btn').textContent = isRegisterMode ? 'Создать аккаунт' : 'Войти';
+document.getElementById('auth-switch-text').textContent = isRegisterMode ? 'Уже есть аккаунт?' : 'Нет аккаунта?';
 e.target.textContent = isRegisterMode ? 'Войти' : 'Зарегистрироваться';
 });
 document.getElementById('close-auth-modal').addEventListener('click', () => authModal.classList.add('hidden'));
